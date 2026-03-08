@@ -1,0 +1,5 @@
+{
+  "name": "Lifeline Health",
+  "description": "AI-powered pharmacy, doctor appointment, and health report analyzer.",
+  "requestFramePermissions": ["geolocation"]
+}

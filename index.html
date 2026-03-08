@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lifeline Health | Care that feels like home</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --bg-warm: #fdfaf6;
+            --primary: #f28b82;
+            --primary-dark: #e57373;
+            --accent: #84a59d;
+            --text-main: #4a4a4a;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-warm);
+            color: var(--text-main);
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, .serif {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .hero-gradient {
+            background: radial-gradient(circle at 50% 50%, rgba(242, 139, 130, 0.1) 0%, transparent 70%);
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-pill {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-pill.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(242, 139, 130, 0.2);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .map-container {
+            height: 450px;
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            z-index: 1;
+        }
+
+        .chatbox {
+            height: 300px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark {
+            --bg-warm: #1a1a1a;
+            --text-main: #e0e0e0;
+            --card-bg: #2d2d2d;
+        }
+
+        .illustration-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+        }
+
+        .heart-hand {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 20px rgba(242, 139, 130, 0.2));
+        }
+
+        #cart-sidebar {
+            transition: transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-orange-100/50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="show('home')">
+                <span class="text-2xl">🏥</span>
+                <h1 class="text-2xl font-semibold text-gray-800">Lifeline</h1>
+            </div>
+            
+            <div class="flex flex-wrap gap-6 text-sm font-medium text-gray-500">
+                <button onclick="show('medicine')" class="nav-pill py-1">Store</button>
+                <button onclick="show('doctor')" class="nav-pill py-1">Doctors</button>
+                <button onclick="show('nearby')" class="nav-pill py-1">Nearby</button>
+                <button onclick="show('prescription')" class="nav-pill py-1">Scan</button>
+                <button onclick="show('ai')" class="nav-pill py-1">AI Assistant</button>
+                <button onclick="show('delivery')" class="nav-pill py-1">Track</button>
+                <button onclick="show('profile')" class="nav-pill py-1">Profile</button>
+                <button onclick="show('emergency')" class="nav-pill py-1 text-red-400 font-bold">🆘 SOS</button>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button onclick="toggleDark()" class="p-2 rounded-full hover:bg-orange-50 transition-colors">🌙</button>
+                <button onclick="show('cartPage')" class="relative p-2 rounded-full hover:bg-orange-50 transition-colors">
+                    🛒 <span id="cart-count" class="absolute -top-1 -right-1 bg-red-400 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                </button>
+                <button onclick="show('login')" class="px-5 py-2 rounded-full border border-orange-200 text-orange-400 hover:bg-orange-50 transition-all text-sm">Login</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        
+        <!-- HOME / HERO -->
+        <div id="home" class="section active hero-gradient">
+            <div class="grid lg:grid-cols-2 gap-12 items-center min-h-[70vh]">
+                <div class="space-y-8">
+                    <h2 class="text-7xl lg:text-8xl leading-tight font-light text-gray-900">
+                        Care that feels <br><span class="italic text-orange-300">like home.</span>
+                    </h2>
+                    <p class="text-xl text-gray-500 max-w-md font-light leading-relaxed">
+                        Your all-in-one health companion. From instant AI diagnostics to doorstep medicine delivery.
+                    </p>
+                    <div class="flex gap-4 pt-4">
+                        <button onclick="show('medicine')" class="btn-primary px-8 py-4 rounded-full text-lg font-medium">Get Started</button>
+                        <button onclick="show('ai')" class="px-8 py-4 rounded-full border border-gray-200 text-gray-600 hover:bg-white transition-all text-lg">Learn More</button>
+                    </div>
+                </div>
+                <div class="illustration-container">
+                    <img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=600&h=600" alt="Medical Care" class="heart-hand rounded-[60px]" referrerPolicy="no-referrer">
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGIN -->
+        <div id="login" class="section max-w-md mx-auto">
+            <div class="card p-10 space-y-6">
+                <h2 class="text-4xl text-center">Welcome Back</h2>
+                <div class="space-y-4">
+                    <input id="name" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Name (for signup)">
+                    <input id="email" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Email">
+                    <input id="password" type="password" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Password">
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button class="btn-primary w-full py-4 rounded-2xl font-semibold" onclick="signup()">Create Account</button>
+                    <button class="w-full py-4 rounded-2xl border border-gray-100 text-gray-500 hover:bg-gray-50 transition-all" onclick="login()">Sign In</button>
+                </div>
+                <p id="loginMsg" class="text-center text-sm text-orange-400 font-medium"></p>
+            </div>
+        </div>
+
+        <!-- MEDICINE STORE -->
+        <div id="medicine" class="section space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div>
+                    <h2 class="text-5xl mb-2">Pharmacy Inventory</h2>
+                    <p class="text-gray-400">Real-time availability of essential medicines.</p>
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <input id="search" class="flex-1 md:w-72 px-6 py-3 rounded-full bg-white border border-gray-100 focus:ring-2 focus:ring-orange-100 transition-all text-sm" placeholder="Search medicines..." onkeyup="searchMed()">
+                    <button class="px-6 py-3 rounded-full bg-orange-50 text-orange-400 text-sm font-medium hover:bg-orange-100 transition-all" onclick="loadMed()">🔄 Refresh</button>
+                </div>
+            </div>
+            <div id="medList" class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Meds injected here -->
+            </div>
+        </div>
+
+        <!-- CART -->
+        <div id="cartPage" class="section max-w-2xl mx-auto">
+            <div class="card p-10 space-y-8">
+                <h2 class="text-4xl">Your Basket</h2>
+                <ul id="cartFull" class="divide-y divide-gray-50">
+                    <!-- Cart items injected here -->
+                </ul>
+                <div class="pt-6 border-t border-gray-50 flex justify-between items-center">
+                    <span class="text-gray-400">Total items: <span id="cart-total-count">0</span></span>
+                    <button class="btn-primary px-10 py-4 rounded-2xl font-semibold" onclick="placeOrder()">Place Order</button>
+                </div>
+                <p id="orderMsg" class="text-center text-orange-400 font-medium"></p>
+            </div>
+        </div>
+
+        <!-- DOCTOR -->
+        <div id="doctor" class="section max-w-2xl mx-auto">
+            <div class="card p-10 space-y-8">
+                <h2 class="text-4xl">Book Appointment</h2>
+                <div class="space-y-4">
+                    <label class="block text-sm font-medium text-gray-400 ml-2">Select Specialist</label>
+                    <select id="doctorType" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all appearance-none">
+                        <option>General Physician</option>
+                        <option>Cardiologist</option>
+                        <option>Dermatologist</option>
+                        <option>Pediatrician</option>
+                    </select>
+                    <label class="block text-sm font-medium text-gray-400 ml-2">Preferred Date</label>
+                    <input type="date" id="appointmentDate" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all">
+                </div>
+                <button class="btn-primary w-full py-4 rounded-2xl font-semibold" onclick="bookAppointment()">Confirm Booking</button>
+                <p id="appointmentMsg" class="text-center text-orange-400 font-medium"></p>
+            </div>
+        </div>
+
+        <!-- NEARBY SERVICES -->
+        <div id="nearby" class="section space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div>
+                    <h2 class="text-5xl mb-2">Nearby Services</h2>
+                    <p class="text-gray-400">Find the closest medical facilities and pharmacies.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button class="px-6 py-3 rounded-full bg-red-50 text-red-500 text-sm font-medium hover:bg-red-100 transition-all" onclick="findNearby('hospital')">🏥 Find Hospitals</button>
+                    <button class="px-6 py-3 rounded-full bg-blue-50 text-blue-500 text-sm font-medium hover:bg-blue-100 transition-all" onclick="findNearby('pharmacy')">💊 Find Pharmacies</button>
+                </div>
+            </div>
+            <div id="nearby-map" class="map-container"></div>
+            <div id="nearby-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Nearby places list injected here -->
+            </div>
+        </div>
+
+        <!-- PRESCRIPTION SCANNER -->
+        <div id="prescription" class="section max-w-2xl mx-auto">
+            <div class="card p-10 space-y-8 text-center">
+                <h2 class="text-4xl">Prescription Scanner</h2>
+                <p class="text-gray-400">Upload your prescription and our AI will extract the details for you.</p>
+                <div class="border-2 border-dashed border-orange-100 rounded-3xl p-12 hover:bg-orange-50/30 transition-all cursor-pointer" onclick="document.getElementById('presFile').click()">
+                    <input type="file" id="presFile" class="hidden" onchange="handleFileSelect(this)">
+                    <div class="text-5xl mb-4">📄</div>
+                    <p id="fileName" class="text-sm text-gray-400">Click to upload or drag and drop</p>
+                </div>
+                <button class="btn-primary w-full py-4 rounded-2xl font-semibold" onclick="scanPrescription()">Start Analysis</button>
+                <div id="scanResult" class="p-6 bg-gray-50 rounded-2xl text-left text-sm whitespace-pre-wrap min-h-[100px] text-gray-600">
+                    Results will appear here...
+                </div>
+            </div>
+        </div>
+
+        <!-- AI DOCTOR -->
+        <div id="ai" class="section max-w-3xl mx-auto">
+            <div class="card p-10 space-y-6">
+                <div class="flex items-center gap-4 border-b border-gray-50 pb-6">
+                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center text-2xl">🤖</div>
+                    <div>
+                        <h2 class="text-3xl">AI Health Assistant</h2>
+                        <p class="text-xs text-gray-400 uppercase tracking-widest">Powered by Gemini</p>
+                    </div>
+                </div>
+                <div id="aiChat" class="chatbox space-y-4 pr-4">
+                    <div class="bg-gray-50 p-4 rounded-2xl rounded-tl-none max-w-[80%] text-sm">
+                        Hello! I'm your AI health assistant. How can I help you today?
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <input id="aiMsg" class="flex-1 px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Describe your symptoms...">
+                    <button class="btn-primary px-8 rounded-2xl font-semibold" onclick="aiAnswer()">Ask</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HEALTH REPORT -->
+        <div id="report" class="section max-w-3xl mx-auto">
+            <div class="card p-10 space-y-8">
+                <h2 class="text-4xl">Report Analyzer</h2>
+                <p class="text-gray-400">Paste your lab results below for an instant AI summary.</p>
+                <textarea id="healthText" class="w-full h-64 px-6 py-6 rounded-3xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all resize-none" placeholder="Paste report text here..."></textarea>
+                <button class="btn-primary w-full py-4 rounded-2xl font-semibold" onclick="analyze()">Analyze Report</button>
+                <div id="result" class="p-8 bg-orange-50/50 rounded-3xl text-orange-600 font-medium text-center text-lg">
+                    Awaiting data...
+                </div>
+            </div>
+        </div>
+
+        <!-- EMERGENCY SECTION -->
+        <div id="emergency" class="section max-w-2xl mx-auto">
+            <div class="card p-10 space-y-8 text-center border-2 border-red-100">
+                <div class="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center text-5xl mx-auto mb-6">🆘</div>
+                <h2 class="text-4xl text-red-500">Emergency SOS</h2>
+                <p class="text-gray-500">In case of a medical emergency, click the button below. We will send your current location to your emergency contact and alert medical services.</p>
+                
+                <div id="sos-status" class="hidden p-6 bg-red-50 rounded-2xl text-red-600 font-medium animate-pulse">
+                    Sending SOS Alert...
+                </div>
+
+                <div id="sos-actions" class="flex flex-col gap-4">
+                    <button id="sos-btn" class="w-full py-8 rounded-3xl bg-red-500 text-white text-2xl font-bold shadow-xl shadow-red-200 hover:bg-red-600 transition-all transform active:scale-95" onclick="sendSOS()">
+                        SEND SOS ALERT
+                    </button>
+                    
+                    <button id="stop-sos-btn" class="hidden w-full py-4 rounded-2xl bg-gray-800 text-white font-semibold hover:bg-black transition-all" onclick="stopSOS()">
+                        🛑 STOP SOS / CANCEL
+                    </button>
+
+                    <a id="sms-link" class="hidden w-full py-4 rounded-2xl bg-green-500 text-white font-semibold text-center hover:bg-green-600 transition-all">
+                        💬 SEND SMS TO CONTACT
+                    </a>
+                </div>
+                
+                <div class="pt-6 border-t border-gray-50">
+                    <p class="text-sm text-gray-400">Current Emergency Contact:</p>
+                    <p id="display-emergency-contact" class="text-lg font-semibold text-gray-700">Not Set</p>
+                    <button onclick="show('profile')" class="text-xs text-orange-400 underline mt-2">Update in Profile</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+        <!-- PATIENT PROFILE -->
+        <div id="profile" class="section max-w-3xl mx-auto">
+            <div class="card p-10 space-y-8">
+                <div class="flex items-center justify-between border-b border-gray-50 pb-6">
+                    <div>
+                        <h2 class="text-4xl">Patient Profile</h2>
+                        <p class="text-gray-400">Manage your personal health information.</p>
+                    </div>
+                    <div class="w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center text-3xl">👤</div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-gray-400 ml-2">Full Name</label>
+                        <input id="profile-name" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none text-gray-400 cursor-not-allowed" readonly>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-gray-400 ml-2">Email Address</label>
+                        <input id="profile-email" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none text-gray-400 cursor-not-allowed" readonly>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-gray-400 ml-2">Age</label>
+                        <input id="profile-age" type="number" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Enter age">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-gray-400 ml-2">Blood Group</label>
+                        <select id="profile-blood" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all appearance-none">
+                            <option value="">Select Blood Group</option>
+                            <option>A+</option><option>A-</option>
+                            <option>B+</option><option>B-</option>
+                            <option>O+</option><option>O-</option>
+                            <option>AB+</option><option>AB-</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium text-gray-400 ml-2">Known Allergies</label>
+                    <textarea id="profile-allergies" class="w-full h-24 px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all resize-none" placeholder="List any allergies (e.g., Penicillin, Peanuts)"></textarea>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium text-gray-400 ml-2">Residential Address</label>
+                    <textarea id="profile-address" class="w-full h-24 px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all resize-none" placeholder="Enter your full address for deliveries"></textarea>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium text-gray-400 ml-2">Emergency Contact Number</label>
+                    <input id="profile-emergency" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-orange-200 transition-all" placeholder="Enter phone number for SOS alerts">
+                </div>
+
+                <button class="btn-primary w-full py-4 rounded-2xl font-semibold" onclick="updateProfile()">Save Profile Information</button>
+                <p id="profileMsg" class="text-center text-orange-400 font-medium"></p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-6 py-12 border-t border-gray-100 mt-12">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-8 text-gray-400 text-sm">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🏥</span>
+                <span class="serif text-xl text-gray-600">Lifeline Health</span>
+            </div>
+            <p>&copy; 2026 Lifeline Health. All rights reserved.</p>
+            <div class="flex gap-6">
+                <a href="#" class="hover:text-orange-300 transition-colors">Privacy</a>
+                <a href="#" class="hover:text-orange-300 transition-colors">Terms</a>
+                <a href="#" class="hover:text-orange-300 transition-colors">Support</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let userId = null;
+        let cart = [];
+        let map, driverMarker, pharmacyMarker, routeLine;
+        let nearbyMap, nearbyMarkers = [];
+        const pharmacyPos = [12.9716, 77.5946];
+        const backend = window.location.origin;
+
+        // Custom Icons
+        const pharmacyIcon = L.icon({
+            iconUrl: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
+            iconSize: [38, 38],
+            iconAnchor: [19, 38],
+            popupAnchor: [0, -38]
+        });
+
+        const driverIcon = L.icon({
+            iconUrl: 'https://cdn-icons-png.flaticon.com/512/2830/2830305.png',
+            iconSize: [38, 38],
+            iconAnchor: [19, 38],
+            popupAnchor: [0, -38]
+        });
+
+        // Make functions global
+        window.show = function(id) {
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+            
+            // Update nav state
+            document.querySelectorAll(".nav-pill").forEach(p => {
+                p.classList.toggle("active", p.getAttribute("onclick").includes(`'${id}'`));
+            });
+
+            if (id === 'medicine') loadMed();
+            if (id === 'delivery' && !map) initMap();
+            if (id === 'delivery' && map) {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
+            if (id === 'nearby') {
+                initNearbyMap();
+                setTimeout(() => nearbyMap.invalidateSize(), 100);
+            }
+            if (id === 'profile') loadProfile();
+            if (id === 'emergency') {
+                if (!userId) { alert("Please login first"); show('login'); return; }
+                loadProfile(); // Refresh emergency contact display
+            }
+            window.scrollTo(0, 0);
+        };
+
+        window.loadProfile = async function() {
+            if (!userId) return;
+            const res = await fetch(`${backend}/profile/${userId}`);
+            const data = await res.json();
+            if (data) {
+                if (document.getElementById("profile-name")) document.getElementById("profile-name").value = data.name || "";
+                if (document.getElementById("profile-email")) document.getElementById("profile-email").value = data.email || "";
+                if (document.getElementById("profile-age")) document.getElementById("profile-age").value = data.age || "";
+                if (document.getElementById("profile-blood")) document.getElementById("profile-blood").value = data.bloodGroup || "";
+                if (document.getElementById("profile-allergies")) document.getElementById("profile-allergies").value = data.allergies || "";
+                if (document.getElementById("profile-address")) document.getElementById("profile-address").value = data.address || "";
+                if (document.getElementById("profile-emergency")) document.getElementById("profile-emergency").value = data.emergencyContact || "";
+                if (document.getElementById("display-emergency-contact")) document.getElementById("display-emergency-contact").innerText = data.emergencyContact || "Not Set";
+            }
+        };
+
+        window.updateProfile = async function() {
+            if (!userId) return;
+            const age = document.getElementById("profile-age").value;
+            const bloodGroup = document.getElementById("profile-blood").value;
+            const allergies = document.getElementById("profile-allergies").value;
+            const address = document.getElementById("profile-address").value;
+            const emergencyContact = document.getElementById("profile-emergency").value;
+
+            if (window.location.protocol === 'file:') {
+                alert("Profile updated locally (Demo Mode)");
+                loadProfile();
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backend}/profile/update`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ userId, age, bloodGroup, allergies, address, emergencyContact })
+                });
+                const data = await res.json();
+                document.getElementById("profileMsg").innerText = data.message;
+                setTimeout(() => document.getElementById("profileMsg").innerText = "", 3000);
+                loadProfile();
+            } catch (err) {
+                alert("Error: Could not connect to server to update profile.");
+            }
+        };
+
+        let sosTimeout = null;
+
+        window.sendSOS = function() {
+            const emergencyContact = document.getElementById("display-emergency-contact").innerText;
+            if (emergencyContact === "Not Set" || !emergencyContact) {
+                alert("Please set an emergency contact in your profile first.");
+                show('profile');
+                return;
+            }
+
+            const statusDiv = document.getElementById("sos-status");
+            const sosBtn = document.getElementById("sos-btn");
+            const stopBtn = document.getElementById("stop-sos-btn");
+            const smsLink = document.getElementById("sms-link");
+
+            statusDiv.classList.remove("hidden");
+            statusDiv.innerText = "Locating and preparing SOS...";
+            sosBtn.classList.add("hidden");
+            stopBtn.classList.remove("hidden");
+
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const locationUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+                    const hospitalUrl = `https://www.google.com/maps/search/hospital/@${lat},${lng},15z`;
+
+                    const message = `🚨 EMERGENCY SOS ALERT! 🚨\n\nI need help! My current location: ${locationUrl}\nNearest Hospitals: ${hospitalUrl}`;
+                    
+                    // Prepare SMS Link
+                    const encodedMsg = encodeURIComponent(message);
+                    smsLink.href = `sms:${emergencyContact}?body=${encodedMsg}`;
+                    smsLink.classList.remove("hidden");
+
+                    statusDiv.innerText = "Location Found. Alerting Contact...";
+                    
+                    sosTimeout = setTimeout(() => {
+                        statusDiv.innerText = "SOS Alert Processed!";
+                        statusDiv.classList.replace("bg-red-50", "bg-green-50");
+                        statusDiv.classList.replace("text-red-600", "text-green-600");
+                        statusDiv.classList.remove("animate-pulse");
+                        
+                        alert(`SOS Prepared for ${emergencyContact}!\n\n1. Click 'SEND SMS' to notify your contact.\n2. Calling Ambulance (108) now...`);
+                        
+                        window.location.href = `tel:108`;
+                    }, 3000);
+
+                }, (error) => {
+                    alert("Error getting location. Calling Ambulance (108) immediately.");
+                    window.location.href = `tel:108`;
+                });
+            } else {
+                alert("Geolocation not supported. Calling Ambulance (108)...");
+                window.location.href = `tel:108`;
+            }
+        };
+
+        window.stopSOS = function() {
+            if (sosTimeout) clearTimeout(sosTimeout);
+            
+            const statusDiv = document.getElementById("sos-status");
+            const sosBtn = document.getElementById("sos-btn");
+            const stopBtn = document.getElementById("stop-sos-btn");
+            const smsLink = document.getElementById("sms-link");
+
+            statusDiv.classList.add("hidden");
+            statusDiv.classList.replace("bg-green-50", "bg-red-50");
+            statusDiv.classList.replace("text-green-600", "text-red-600");
+            statusDiv.classList.add("animate-pulse");
+            statusDiv.innerText = "Sending SOS Alert...";
+
+            sosBtn.classList.remove("hidden");
+            stopBtn.classList.add("hidden");
+            smsLink.classList.add("hidden");
+            
+            alert("SOS Alert Cancelled.");
+        };
+
+        window.toggleDark = function() {
+            document.body.classList.toggle("dark");
+        };
+
+        window.handleFileSelect = function(input) {
+            const fileName = input.files[0]?.name || "Click to upload or drag and drop";
+            document.getElementById('fileName').innerText = fileName;
+        };
+
+        // ----- Leaflet Map -----
+        window.initNearbyMap = function() {
+            if (nearbyMap) return;
+            nearbyMap = L.map('nearby-map').setView(pharmacyPos, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(nearbyMap);
+            
+            // Initial marker for user (simulated as pharmacyPos if no location)
+            L.marker(pharmacyPos).addTo(nearbyMap).bindPopup("Your Location (Simulated)").openPopup();
+        };
+
+        window.findNearby = function(type) {
+            if (!nearbyMap) initNearbyMap();
+            
+            // Clear existing markers
+            nearbyMarkers.forEach(m => nearbyMap.removeLayer(m));
+            nearbyMarkers = [];
+            document.getElementById("nearby-list").innerHTML = "";
+
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    nearbyMap.setView([lat, lng], 14);
+                    
+                    // Add user marker
+                    const userMarker = L.marker([lat, lng]).addTo(nearbyMap).bindPopup("You are here").openPopup();
+                    nearbyMarkers.push(userMarker);
+
+                    // Simulate finding nearby places (In a real app, use Overpass API or Google Places)
+                    const places = type === 'hospital' ? [
+                        { name: "City General Hospital", lat: lat + 0.005, lng: lng + 0.003, dist: "0.8 km", phone: "080-1234-5678" },
+                        { name: "St. Mary's Medical Center", lat: lat - 0.004, lng: lng + 0.006, dist: "1.2 km", phone: "080-8765-4321" },
+                        { name: "Lifeline Emergency Care", lat: lat + 0.008, lng: lng - 0.002, dist: "1.5 km", phone: "080-5555-0000" }
+                    ] : [
+                        { name: "Lifeline Pharmacy (Main)", lat: lat + 0.002, lng: lng + 0.001, dist: "0.3 km", phone: "080-1111-2222" },
+                        { name: "Wellness Drug Store", lat: lat - 0.003, lng: lng - 0.004, dist: "0.9 km", phone: "080-3333-4444" },
+                        { name: "Apollo Pharmacy", lat: lat + 0.006, lng: lng + 0.005, dist: "1.8 km", phone: "080-9999-8888" }
+                    ];
+
+                    const icon = L.icon({
+                        iconUrl: type === 'hospital' ? 'https://cdn-icons-png.flaticon.com/512/4320/4320350.png' : 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 32]
+                    });
+
+                    places.forEach(p => {
+                        const popupContent = `
+                            <div class="p-2 space-y-2">
+                                <b class="text-lg">${p.name}</b><br>
+                                <span class="text-xs text-gray-400">📍 ${p.dist} away</span><br>
+                                <span class="text-xs text-gray-400">📞 ${p.phone}</span>
+                                ${type === 'pharmacy' ? `
+                                    <div class="mt-2 pt-2 border-t border-gray-100">
+                                        <p class="text-[10px] font-bold text-orange-400 uppercase">Available Now:</p>
+                                        <ul class="text-[10px] text-gray-600 list-disc ml-4">
+                                            <li>Paracetamol (In Stock)</li>
+                                            <li>Ibuprofen (In Stock)</li>
+                                            <li>Amoxicillin (Limited)</li>
+                                        </ul>
+                                        <button class="mt-2 w-full text-[10px] py-1 bg-orange-50 text-orange-400 rounded-lg" onclick="show('medicine')">Order Online</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                        const m = L.marker([p.lat, p.lng], { icon }).addTo(nearbyMap)
+                            .bindPopup(popupContent);
+                        nearbyMarkers.push(m);
+
+                        // Add to list
+                        const card = document.createElement("div");
+                        card.className = "card p-4 flex flex-col gap-2 border border-gray-50";
+                        card.innerHTML = `
+                            <div class="flex justify-between items-start">
+                                <h4 class="font-semibold text-gray-800">${p.name}</h4>
+                                <span class="text-xs bg-orange-50 text-orange-400 px-2 py-1 rounded-full">${p.dist}</span>
+                            </div>
+                            <p class="text-xs text-gray-400">📞 ${p.phone}</p>
+                            <div class="flex gap-2 mt-2">
+                                <button class="text-[10px] px-3 py-1 rounded-full bg-gray-50 hover:bg-gray-100 transition-all" onclick="window.open('https://www.google.com/maps?q=${p.lat},${p.lng}')">Directions</button>
+                                ${type === 'pharmacy' ? `<button class="text-[10px] px-3 py-1 rounded-full bg-orange-50 text-orange-400 hover:bg-orange-100 transition-all" onclick="show('medicine')">View Inventory</button>` : ''}
+                            </div>
+                        `;
+                        document.getElementById("nearby-list").appendChild(card);
+                    });
+
+                }, (err) => {
+                    alert("Please enable location services to find nearby facilities.");
+                });
+            }
+        };
+        window.initMap = function() {
+            if (map) return;
+            map = L.map('map').setView(pharmacyPos, 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            
+            pharmacyMarker = L.marker(pharmacyPos, { icon: pharmacyIcon }).addTo(map)
+                .bindPopup('<b>Lifeline Pharmacy</b><br>Your health, our priority.')
+                .openPopup();
+
+            const locateBtn = L.control({ position: 'topright' });
+            locateBtn.onAdd = function() {
+                const btn = L.DomUtil.create('button', 'btn-primary');
+                btn.innerHTML = '📍 Locate Me';
+                btn.style.padding = '8px 16px';
+                btn.style.borderRadius = '12px';
+                btn.style.fontSize = '12px';
+                btn.onclick = function() {
+                    map.locate({ setView: true, maxZoom: 16 });
+                };
+                return btn;
+            };
+            locateBtn.addTo(map);
+
+            map.on('locationfound', (e) => {
+                L.marker(e.latlng).addTo(map).bindPopup("You are here").openPopup();
+            });
+        };
+
+        window.startDelivery = function() {
+            if (!map) initMap();
+            if (driverMarker) map.removeLayer(driverMarker);
+            if (routeLine) map.removeLayer(routeLine);
+
+            driverMarker = L.marker(pharmacyPos, { icon: driverIcon }).addTo(map).bindPopup('<b>Delivery Driver</b><br>On the way!');
+            
+            const routeCoords = [pharmacyPos];
+            routeLine = L.polyline(routeCoords, { color: '#f28b82', weight: 5, opacity: 0.7 }).addTo(map);
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 0.001;
+                const newPos = [pharmacyPos[0] + progress, pharmacyPos[1] + (progress * 0.5)];
+                driverMarker.setLatLng(newPos);
+                routeCoords.push(newPos);
+                routeLine.setLatLngs(routeCoords);
+                
+                if (progress >= 0.01) {
+                    clearInterval(interval);
+                    driverMarker.bindPopup('<b>Delivered!</b>').openPopup();
+                    alert("Order Delivered Successfully!");
+                }
+            }, 300);
+        };
+
+        // ----- Login / Signup -----
+        window.signup = async function() {
+            if (window.location.protocol === 'file:') {
+                alert("Signup is disabled in 'File' mode. Please follow the README to run the server locally.");
+                return;
+            }
+            const name = document.getElementById("name").value;
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            if(!name || !email || !password) { alert("Please fill all fields"); return; }
+            try {
+                const res = await fetch(`${backend}/signup`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+                document.getElementById("loginMsg").innerText = data.message;
+            } catch (err) {
+                document.getElementById("loginMsg").innerText = "Error: Could not connect to server.";
+            }
+        };
+
+        window.login = async function() {
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+
+            if (window.location.protocol === 'file:') {
+                // Demo login for local file viewing
+                if (email === "demo@example.com" && password === "demo") {
+                    userId = 999;
+                    document.getElementById("loginMsg").innerText = "Demo Login Successful!";
+                    loadMed();
+                    setTimeout(() => show('home'), 1000);
+                    return;
+                }
+                alert("Login requires a running server. Use email: demo@example.com, pass: demo for a preview.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backend}/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (data.user) {
+                    userId = data.user._id;
+                    document.getElementById("loginMsg").innerText = "Welcome back, " + data.user.name;
+                    loadMed();
+                    setTimeout(() => show('home'), 1500);
+                } else {
+                    document.getElementById("loginMsg").innerText = data.message;
+                }
+            } catch (err) {
+                document.getElementById("loginMsg").innerText = "Error: Could not connect to server.";
+            }
+        };
+
+        // ----- Medicines -----
+        window.loadMed = async function() {
+            const medList = document.getElementById("medList");
+            if (medList) medList.innerHTML = "<p class='col-span-full text-center text-gray-400 py-12'>Loading inventory...</p>";
+
+            try {
+                const res = await fetch(`${backend}/medicines`);
+                if (!res.ok) throw new Error("Failed to fetch");
+                const meds = await res.json();
+                displayMeds(meds);
+            } catch (err) {
+                console.error("Error loading medicines:", err);
+                // Fallback data if backend is not reachable (e.g., opened as file)
+                const fallbackMeds = [
+                    { name: "Paracetamol", price: 20, category: "General" },
+                    { name: "Ibuprofen", price: 50, category: "Painkiller" },
+                    { name: "Amoxicillin", price: 150, category: "Antibiotic" },
+                    { name: "Cetirizine", price: 30, category: "Allergy" }
+                ];
+                displayMeds(fallbackMeds);
+                
+                if (window.location.protocol === 'file:') {
+                    alert("Note: You are viewing this as a local file. Some features like Login and Database will not work. Please follow the README to run the server.");
+                }
+            }
+        };
+
+        function displayMeds(meds) {
+            const medList = document.getElementById("medList");
+            medList.innerHTML = "";
+            meds.forEach(m => {
+                const div = document.createElement("div");
+                div.className = "card p-6 flex flex-col justify-between";
+                div.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="w-full h-40 bg-orange-50/50 rounded-2xl flex items-center justify-center text-4xl">💊</div>
+                        <div>
+                            <h3 class="text-2xl text-gray-800">${m.name}</h3>
+                            <p class="text-sm text-gray-400">${m.category}</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <span class="text-xl font-semibold text-orange-400">₹${m.price}</span>
+                        <button class="btn-primary w-10 h-10 rounded-full flex items-center justify-center text-xl" onclick="addCart('${m.name}', ${m.price})">+</button>
+                    </div>
+                `;
+                medList.appendChild(div);
+            });
+        }
+
+        window.searchMed = function() {
+            const s = document.getElementById("search").value.toLowerCase();
+            document.querySelectorAll("#medList .card").forEach(c => {
+                c.style.display = c.innerText.toLowerCase().includes(s) ? "flex" : "none";
+            });
+        };
+
+        window.addCart = function(name, price) {
+            cart.push({name, price});
+            updateCartUI();
+        };
+
+        function updateCartUI() {
+            const count = cart.length;
+            document.getElementById("cart-count").innerText = count;
+            document.getElementById("cart-total-count").innerText = count;
+            
+            const list = document.getElementById("cartFull");
+            list.innerHTML = "";
+            cart.forEach((item, index) => {
+                const li = document.createElement("li");
+                li.className = "py-4 flex justify-between items-center";
+                li.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center">💊</div>
+                        <span class="font-medium">${item.name}</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-orange-400 font-semibold">₹${item.price}</span>
+                        <button onclick="removeFromCart(${index})" class="text-gray-300 hover:text-red-400">✕</button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        window.removeFromCart = function(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        };
+
+        // ----- Place Order -----
+        window.placeOrder = async function() {
+            if (!userId) { alert("Please login to place an order"); show('login'); return; }
+            if (cart.length === 0) { alert("Your basket is empty"); return; }
+            
+            if (window.location.protocol === 'file:') {
+                alert("Order placed successfully (Demo Mode)!");
+                cart = [];
+                updateCartUI();
+                show('delivery');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backend}/order`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ userId, medicines: cart.map(c => c.name) })
+                });
+                const data = await res.json();
+                document.getElementById("orderMsg").innerText = "Order placed! Tracking available in 'Track' tab.";
+                cart = [];
+                updateCartUI();
+                setTimeout(() => show('delivery'), 2000);
+            } catch (err) {
+                alert("Error: Could not connect to server to place order.");
+            }
+        };
+
+        // ----- Doctor Appointment -----
+        window.bookAppointment = async function() {
+            if (!userId) { alert("Please login first"); show('login'); return; }
+            const doctorType = document.getElementById("doctorType").value;
+            const date = document.getElementById("appointmentDate").value;
+            if(!date) { alert("Please select a date"); return; }
+
+            if (window.location.protocol === 'file:') {
+                document.getElementById("appointmentMsg").innerText = "Appointment booked successfully (Demo Mode)!";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backend}/appointment`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ userId, doctorType, date })
+                });
+                const data = await res.json();
+                document.getElementById("appointmentMsg").innerText = data.message;
+            } catch (err) {
+                alert("Error: Could not connect to server to book appointment.");
+            }
+        };
+
+        // ----- AI Health Report -----
+        window.analyze = async function() {
+            const text = document.getElementById("healthText").value.toLowerCase();
+            if(!text) return;
+            let result = "Your report appears normal based on initial analysis.";
+            if (text.includes("sugar") || text.includes("glucose")) result = "⚠ Potential High Sugar Level Risk. Please consult a specialist.";
+            if (text.includes("bp") || text.includes("pressure")) result = "⚠ Blood Pressure variations detected. Monitoring recommended.";
+            if (text.includes("cholesterol")) result = "⚠ Elevated cholesterol levels noted.";
+            
+            document.getElementById("result").innerText = result;
+
+            if (userId && window.location.protocol !== 'file:') {
+                try {
+                    await fetch(`${backend}/report`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ userId, text, result })
+                    });
+                } catch (err) {
+                    console.error("Could not save report to server.");
+                }
+            }
+        };
+
+        // ----- AI Doctor -----
+        window.aiAnswer = async function() {
+            const msg = document.getElementById("aiMsg").value;
+            if(!msg) return;
+            const chat = document.getElementById("aiChat");
+            
+            chat.innerHTML += `
+                <div class="flex justify-end">
+                    <div class="bg-orange-400 text-white p-4 rounded-2xl rounded-tr-none max-w-[80%] text-sm">
+                        ${msg}
+                    </div>
+                </div>
+            `;
+            
+            let reply = "I'm analyzing your concern. For accurate diagnosis, please consult a certified physician. Based on common symptoms: ";
+            if (msg.toLowerCase().includes("fever")) reply += "Rest and hydration are key. You may consider over-the-counter antipyretics.";
+            else if (msg.toLowerCase().includes("cold") || msg.toLowerCase().includes("cough")) reply += "Warm fluids and steam inhalation often help relieve congestion.";
+            else if (msg.toLowerCase().includes("headache")) reply += "Ensure you're hydrated and resting in a quiet environment.";
+            else reply = "I recommend speaking with one of our specialists in the 'Doctors' tab for a detailed consultation.";
+
+            setTimeout(() => {
+                chat.innerHTML += `
+                    <div class="flex justify-start">
+                        <div class="bg-gray-50 p-4 rounded-2xl rounded-tl-none max-w-[80%] text-sm">
+                            ${reply}
+                        </div>
+                    </div>
+                `;
+                chat.scrollTop = chat.scrollHeight;
+            }, 600);
+
+            document.getElementById("aiMsg").value = "";
+        };
+
+        // ----- Prescription OCR -----
+        window.scanPrescription = function() {
+            const file = document.getElementById("presFile").files[0];
+            if (!file) { alert("Please upload a prescription image first"); return; }
+            const resultDiv = document.getElementById("scanResult");
+            resultDiv.innerText = "Analyzing prescription... please wait.";
+            
+            Tesseract.recognize(file, 'eng', { logger: m => console.log(m) }).then(({ data: { text } }) => {
+                resultDiv.innerText = text || "No text could be extracted. Please ensure the image is clear.";
+            }).catch(err => {
+                resultDiv.innerText = "Error analyzing image. Please try again.";
+            });
+        };
+
+        // Initial Load
+        loadMed();
+    </script>
+</body>
+</html>
